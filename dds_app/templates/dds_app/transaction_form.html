@@ -1,0 +1,122 @@
+{% extends 'dds_app/base.html' %}
+
+{% block content %}
+<h2 class="mb-4">{{ title }}</h2>
+
+<form method="post" class="card p-4" style="max-width: 600px;" novalidate>
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label class="form-label">Дата создания записи</label>
+        {{ form.created_date }}
+        {% if form.created_date.errors %}<div class="text-danger small">{{ form.created_date.errors|join:", " }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Статус</label>
+        {{ form.status }}
+        {% if form.status.errors %}<div class="text-danger small">{{ form.status.errors|join:", " }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Тип</label>
+        {{ form.type }}
+        {% if form.type.errors %}<div class="text-danger small">{{ form.type.errors|join:", " }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Категория</label>
+        {{ form.category }}
+        {% if form.category.errors %}<div class="text-danger small">{{ form.category.errors|join:", " }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Подкатегория</label>
+        {{ form.subcategory }}
+        {% if form.subcategory.errors %}<div class="text-danger small">{{ form.subcategory.errors|join:", " }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Сумма (р.)</label>
+        {{ form.amount }}
+        {% if form.amount.errors %}<div class="text-danger small">{{ form.amount.errors|join:", " }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Комментарий (необязательно)</label>
+        {{ form.comment }}
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+        <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">Отмена</a>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Каскадная фильтрация: при выборе типа подгружаем подходящие категории,
+// при выборе категории — подходящие подкатегории. Реализовано через DRF API,
+// чтобы пользователь не мог выбрать несвязанные значения (бизнес-правило задания).
+const typeSelect = document.getElementById('id_type');
+const categorySelect = document.getElementById('id_category');
+const subcategorySelect = document.getElementById('id_subcategory');
+
+const initialCategory = "{{ form.instance.category_id|default_if_none:'' }}";
+const initialSubcategory = "{{ form.instance.subcategory_id|default_if_none:'' }}";
+
+async function loadOptions(url, select, keepValue) {
+    const resp = await fetch(url);
+    const items = await resp.json();
+    const currentValue = keepValue || '';
+    select.innerHTML = '<option value="">---------</option>';
+    items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.name;
+        if (String(item.id) === String(currentValue)) opt.selected = true;
+        select.appendChild(opt);
+    });
+}
+
+async function refreshCategories(keepValue) {
+    if (!typeSelect.value) {
+        categorySelect.innerHTML = '<option value="">---------</option>';
+        return;
+    }
+    await loadOptions(`/api/categories/?type=${typeSelect.value}`, categorySelect, keepValue);
+}
+
+async function refreshSubcategories(keepValue) {
+    if (!categorySelect.value) {
+        subcategorySelect.innerHTML = '<option value="">---------</option>';
+        return;
+    }
+    await loadOptions(`/api/subcategories/?category=${categorySelect.value}`, subcategorySelect, keepValue);
+}
+
+typeSelect.addEventListener('change', async () => {
+    await refreshCategories(null);
+    await refreshSubcategories(null);
+});
+
+categorySelect.addEventListener('change', async () => {
+    await refreshSubcategories(null);
+});
+
+// Инициализация при загрузке (важно для страницы редактирования)
+(async () => {
+    if (typeSelect.value) {
+        await refreshCategories(initialCategory);
+        if (categorySelect.value) {
+            await refreshSubcategories(initialSubcategory);
+        }
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends 'dds_app/base.html' %}
+
+{% block content %}
+<h2 class="mb-4">Управление справочниками</h2>
+
+<div class="row g-4">
+    <!-- Статусы -->
+    <div class="col-md-6">
+        <div class="card p-3 h-100">
+            <h5>Статусы</h5>
+            <form method="post" action="{% url 'status_create' %}" class="d-flex gap-2 mb-3">
+                {% csrf_token %}
+                {{ status_form.name }}
+                <button class="btn btn-primary">Добавить</button>
+            </form>
+            <ul class="list-group">
+                {% for s in statuses %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    {{ s.name }}
+                    <form method="post" action="{% url 'status_delete' s.pk %}" onsubmit="return confirm('Удалить статус?');">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                    </form>
+                </li>
+                {% empty %}<li class="list-group-item text-muted">Пусто</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Типы -->
+    <div class="col-md-6">
+        <div class="card p-3 h-100">
+            <h5>Типы</h5>
+            <form method="post" action="{% url 'type_create' %}" class="d-flex gap-2 mb-3">
+                {% csrf_token %}
+                {{ type_form.name }}
+                <button class="btn btn-primary">Добавить</button>
+            </form>
+            <ul class="list-group">
+                {% for t in types %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    {{ t.name }}
+                    <form method="post" action="{% url 'type_delete' t.pk %}" onsubmit="return confirm('Удалить тип?');">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                    </form>
+                </li>
+                {% empty %}<li class="list-group-item text-muted">Пусто</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Категории -->
+    <div class="col-md-6">
+        <div class="card p-3 h-100">
+            <h5>Категории</h5>
+            <form method="post" action="{% url 'category_create' %}" class="d-flex gap-2 mb-3">
+                {% csrf_token %}
+                {{ category_form.name }}
+                {{ category_form.type }}
+                <button class="btn btn-primary">Добавить</button>
+            </form>
+            <ul class="list-group">
+                {% for c in categories %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    {{ c.name }} <span class="text-muted">({{ c.type.name }})</span>
+                    <form method="post" action="{% url 'category_delete' c.pk %}" onsubmit="return confirm('Удалить категорию? Связанные подкатегории также будут удалены.');">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                    </form>
+                </li>
+                {% empty %}<li class="list-group-item text-muted">Пусто</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Подкатегории -->
+    <div class="col-md-6">
+        <div class="card p-3 h-100">
+            <h5>Подкатегории</h5>
+            <form method="post" action="{% url 'subcategory_create' %}" class="d-flex gap-2 mb-3">
+                {% csrf_token %}
+                {{ subcategory_form.name }}
+                {{ subcategory_form.category }}
+                <button class="btn btn-primary">Добавить</button>
+            </form>
+            <ul class="list-group">
+                {% for sc in subcategories %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    {{ sc.name }} <span class="text-muted">({{ sc.category.name }} / {{ sc.category.type.name }})</span>
+                    <form method="post" action="{% url 'subcategory_delete' sc.pk %}" onsubmit="return confirm('Удалить подкатегорию?');">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                    </form>
+                </li>
+                {% empty %}<li class="list-group-item text-muted">Пусто</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

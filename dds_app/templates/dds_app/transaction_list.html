@@ -1,0 +1,149 @@
+{% extends 'dds_app/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Записи ДДС</h2>
+    <a href="{% url 'transaction_create' %}" class="btn btn-primary">+ Новая запись</a>
+</div>
+
+<div class="filter-card">
+    <form method="get" class="row g-2 align-items-end" id="filterForm">
+        <div class="col-md-2">
+            <label class="form-label">Дата с</label>
+            <input type="date" name="date_from" value="{{ filters.date_from }}" class="form-control">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Дата по</label>
+            <input type="date" name="date_to" value="{{ filters.date_to }}" class="form-control">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Статус</label>
+            <select name="status" class="form-select">
+                <option value="">Все</option>
+                {% for s in statuses %}
+                <option value="{{ s.id }}" {% if filters.status == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Тип</label>
+            <select name="type" id="id_filter_type" class="form-select">
+                <option value="">Все</option>
+                {% for t in types %}
+                <option value="{{ t.id }}" {% if filters.type == t.id|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Категория</label>
+            <select name="category" id="id_filter_category" class="form-select">
+                <option value="">Все</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}" {% if filters.category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Подкатегория</label>
+            <select name="subcategory" id="id_filter_subcategory" class="form-select">
+                <option value="">Все</option>
+                {% for sc in subcategories %}
+                <option value="{{ sc.id }}" {% if filters.subcategory == sc.id|stringformat:"s" %}selected{% endif %}>{{ sc.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 mt-3">
+            <button type="submit" class="btn btn-outline-primary">Применить фильтры</button>
+            <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary">Сбросить</a>
+        </div>
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
+        <tr>
+            <th>Дата</th>
+            <th>Статус</th>
+            <th>Тип</th>
+            <th>Категория</th>
+            <th>Подкатегория</th>
+            <th class="text-end">Сумма</th>
+            <th>Комментарий</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for t in transactions %}
+        <tr>
+            <td>{{ t.created_date|date:"d.m.Y" }}</td>
+            <td><span class="badge bg-secondary">{{ t.status.name }}</span></td>
+            <td>{{ t.type.name }}</td>
+            <td>{{ t.category.name }}</td>
+            <td>{{ t.subcategory.name }}</td>
+            <td class="text-end {% if t.type.name == 'Пополнение' %}amount-income{% elif t.type.name == 'Списание' %}amount-expense{% endif %}">
+                {{ t.amount }} р.
+            </td>
+            <td>{{ t.comment|default:"—" }}</td>
+            <td class="text-nowrap">
+                <a href="{% url 'transaction_edit' t.pk %}" class="btn btn-sm btn-outline-primary">Изменить</a>
+                <form method="post" action="{% url 'transaction_delete' t.pk %}" class="d-inline" onsubmit="return confirm('Удалить запись?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Записей пока нет</td></tr>
+        {% endfor %}
+        </tbody>
+        {% if transactions %}
+        <tfoot>
+        <tr>
+            <td colspan="5" class="text-end fw-bold">Итого:</td>
+            <td class="text-end fw-bold">{{ total }} р.</td>
+            <td colspan="2"></td>
+        </tr>
+        </tfoot>
+        {% endif %}
+    </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Каскадная фильтрация в форме фильтров: Тип -> Категория -> Подкатегория
+const typeSelect = document.getElementById('id_filter_type');
+const categorySelect = document.getElementById('id_filter_category');
+const subcategorySelect = document.getElementById('id_filter_subcategory');
+
+async function loadOptions(url, select, placeholder) {
+    const resp = await fetch(url);
+    const items = await resp.json();
+    select.innerHTML = `<option value="">${placeholder}</option>`;
+    items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.name;
+        select.appendChild(opt);
+    });
+}
+
+typeSelect.addEventListener('change', () => {
+    if (typeSelect.value) {
+        loadOptions(`/api/categories/?type=${typeSelect.value}`, categorySelect, 'Все');
+    } else {
+        loadOptions('/api/categories/', categorySelect, 'Все');
+    }
+    loadOptions('/api/subcategories/', subcategorySelect, 'Все');
+});
+
+categorySelect.addEventListener('change', () => {
+    if (categorySelect.value) {
+        loadOptions(`/api/subcategories/?category=${categorySelect.value}`, subcategorySelect, 'Все');
+    } else {
+        loadOptions('/api/subcategories/', subcategorySelect, 'Все');
+    }
+});
+</script>
+{% endblock %}
