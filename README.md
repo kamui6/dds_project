@@ -18,7 +18,7 @@
 ### 1. Клонировать репозиторий и открыть директорию проекта
 
 ```bash
-git clone <ссылка-на-репозиторий>
+git clone https://github.com/kamui6/dds_project.git
 cd dds_project
 ```
 
